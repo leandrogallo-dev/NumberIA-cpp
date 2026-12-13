@@ -1,0 +1,8 @@
+# ejecutables compilados
+setup
+window
+*.o
+*.exe
+
+# datos y pesos (pesados)
+dataset/*.bin
