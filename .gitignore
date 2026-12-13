@@ -6,3 +6,4 @@ window
 
 # datos y pesos (pesados)
 dataset/*.bin
+dataset/*.bin
