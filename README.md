@@ -155,6 +155,7 @@ Cada registro ocupa 3601 bytes.
 
 ## Notas
 
+- **Extensión de VSCode**: `Comment Formula` para visualizar las formulas matematicas.
 - **Un solo `.cpp`:** `model.h` define todo dentro del header y usa `using namespace std`. Incluilo desde un único archivo fuente.
 - **Reproducibilidad:** hay un generador global con semilla fija (`42`), así que dos corridas con los mismos datos dan los mismos resultados.
 - **Git LFS:** los `.bin` se descargan por LFS. La cuenta gratuita de GitHub limita el ancho de banda de LFS a 1 GB por mes, y `mnist-converted.bin` pesa unos 240 MB. Si ves un error de cuota, regeneralo con el script de arriba.
