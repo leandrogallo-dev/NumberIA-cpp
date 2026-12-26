@@ -2,6 +2,21 @@
 
 Vision Transformer (ViT) para reconocer dígitos MNIST, escrito **desde cero en C++**: sin PyTorch, sin librerías de álgebra lineal. Forward, backward y optimizador (Adam) están implementados a mano en un único header.
 
+<p align="center">
+  <img src="assets/number_ia_trimmed.gif" alt="Ventana de dibujo de NumberIA reconociendo dígitos" width="600">
+</p>
+
+**Resultado:** 95,89 % de accuracy en 10.000 imágenes de validación tras 5 épocas, con 29.066 parámetros entrenables.
+
+## Contenido
+
+- [Características](#características)
+- [Arquitectura](#arquitectura)
+- [Resultados](#resultados)
+- [Compilar y ejecutar](#compilar-y-ejecutar)
+- [Matemática implementada](#matemática-implementada)
+- [Dataset](#dataset)
+
 ## Características
 
 - Embedding de patches 3x3 con proyección lineal + embedding posicional aprendido
@@ -11,6 +26,7 @@ Vision Transformer (ViT) para reconocer dígitos MNIST, escrito **desde cero en 
 - Clasificación por promedio de patches + capa lineal + Softmax con Cross-Entropy
 - Optimizador Adam con corrección de sesgo
 - Todo en `src/model.h`, sin dependencias externas para entrenar
+- Ventana de dibujo en SDL2 para probar el modelo en vivo
 
 ## Arquitectura
 
@@ -48,6 +64,92 @@ Linear 32 → 10  →  Softmax  →  probabilidades por dígito
 
 La FFN expande a `4 * dim_model`. Adam usa `lr = 1e-3`, `beta1 = 0.9`, `beta2 = 0.999`, `epsilon = 1e-8`.
 
+## Resultados
+
+Entrenamiento en CPU: 60.000 imágenes de entrenamiento, 10.000 de validación, batch de 32 y learning rate de 0,001.
+
+| Época | Train loss | Train acc | Val loss | Val acc | Tiempo |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | 0,5824 | 80,39 % | 0,2844 | 91,24 % | 201 s |
+| 2 | 0,2516 | 92,15 % | 0,2038 | 93,65 % | 204 s |
+| 3 | 0,1954 | 93,83 % | 0,1490 | 95,27 % | 205 s |
+| 4 | 0,1608 | 94,93 % | 0,1515 | 95,44 % | 209 s |
+| 5 | 0,1403 | 95,55 % | 0,1279 | **95,89 %** | 204 s |
+
+Tiempo total: 1.024 s (unos 17 minutos).
+
+<details>
+<summary>Ver la salida completa de la consola</summary>
+
+![Salida del entrenamiento durante 5 épocas](assets/train.png)
+
+</details>
+
+## Estructura del repo
+
+```
+NumberIA-cpp/
+├── assets/                         # GIF y captura del README
+├── dataset/
+│   ├── convert-images-to-data.py   # convierte mnist.ndjson → mnist-converted.bin
+│   ├── mnist-converted.bin         # dataset ya convertido (Git LFS)
+│   └── weights.bin                 # pesos entrenados (Git LFS)
+├── src/
+│   ├── model.h                     # el modelo completo (ViT + Adam)
+│   ├── setup.cpp                   # carga de datos y entrenamiento
+│   └── window.cpp                  # ventana para dibujar un dígito y clasificarlo
+├── .gitattributes
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+## Requisitos
+
+- Compilador C++17 (`g++` o `clang++`)
+- [Git LFS](https://git-lfs.com) para descargar los `.bin` (en Arch: `sudo pacman -S git-lfs`)
+- [SDL2](https://www.libsdl.org/), solo para la ventana de dibujo (Arch: `sudo pacman -S sdl2`; Debian/Ubuntu: `sudo apt install libsdl2-dev`)
+- Para regenerar el dataset: Python 3 con `pandas`, `opencv-python` y `requests`
+
+## Instalación
+
+```bash
+git lfs install
+git clone https://github.com/leandrogallo-dev/NumberIA-cpp.git
+cd NumberIA-cpp
+```
+
+Si clonaste sin LFS y los `.bin` pesan unos pocos bytes (son punteros), ejecutá `git lfs pull`.
+
+## Compilar y ejecutar
+
+### Entrenamiento
+
+```bash
+g++ -O3 -march=native -std=c++17 src/setup.cpp -o setup
+./setup
+```
+
+Ejecutalo desde la raíz del repo para que encuentre `dataset/mnist-converted.bin`. Por cada época imprime loss y accuracy de entrenamiento y validación, y al final guarda los pesos en `dataset/weights.bin` (sobrescribe los existentes).
+
+Para entrenar más rápido, `-ffast-math` ayuda bastante, a costa de algo de precisión numérica.
+
+### Ventana de dibujo
+
+```bash
+g++ -O3 -march=native -std=c++17 src/window.cpp -o window $(sdl2-config --cflags --libs)
+./window
+```
+
+Carga `dataset/weights.bin`, así que también hay que ejecutarla desde la raíz del repo. La predicción y la probabilidad de cada dígito se muestran en la terminal y se actualizan mientras dibujás.
+
+| Control | Acción |
+|---|---|
+| Clic izquierdo y arrastrar | Dibujar |
+| Clic derecho y arrastrar | Borrar |
+| `C` | Limpiar la pantalla |
+| `Esc` | Salir |
+
 ## Matemática implementada
 
 **Embedding** (por patch $i$, con $X_{ik}$ los 9 píxeles):
@@ -76,61 +178,6 @@ $$\boxed{\theta_t = \theta_{t-1} - \alpha\,\frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \
 
 Todos los `backward` se derivaron a mano. Los gradientes se acumulan en cada capa y se promedian por el tamaño del batch.
 
-## Estructura del repo
-
-```
-NumberIA-cpp/
-├── dataset/
-│   ├── convert-images-to-data.py   # convierte mnist.ndjson → mnist-converted.bin
-│   ├── mnist-converted.bin         # dataset ya convertido (Git LFS)
-│   └── weights.bin                 # pesos entrenados (Git LFS)
-├── src/
-│   ├── model.h                     # el modelo completo (ViT + Adam)
-│   ├── setup.cpp                   # carga de datos y entrenamiento
-│   └── window.cpp                  # <!-- COMPLETAR: qué hace window.cpp -->
-├── .gitattributes
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
-## Requisitos
-
-- Compilador C++17 (`g++` o `clang++`)
-- [Git LFS](https://git-lfs.com) para descargar los `.bin` (en Arch: `sudo pacman -S git-lfs`)
-- Para regenerar el dataset: Python 3 con `pandas`, `opencv-python` y `requests`
-
-## Instalación
-
-```bash
-git lfs install
-git clone https://github.com/leandrogallo-dev/NumberIA-cpp.git
-cd NumberIA-cpp
-```
-
-Si clonaste sin LFS y los `.bin` pesan unos pocos bytes (son punteros), ejecutá `git lfs pull`.
-
-## Compilar y ejecutar
-
-### Entrenamiento
-
-```bash
-g++ -O3 -march=native -std=c++17 src/setup.cpp -o setup
-./setup
-```
-
-Ejecutalo desde la raíz del repo para que encuentre `dataset/mnist-converted.bin`. Por cada época imprime el loss promedio.
-
-Para entrenar más rápido, `-ffast-math` ayuda bastante, a costa de algo de precisión numérica.
-
-### Ventana / interfaz
-
-```bash
-# COMPLETAR: comando de compilación de window.cpp y librerías necesarias
-g++ -O3 -std=c++17 src/window.cpp -o window
-./window
-```
-
 ## Dataset
 
 `dataset/mnist-converted.bin` ya viene incluido. Para regenerarlo hace falta `dataset/mnist.ndjson` (imágenes por URL con su label en `annotations`):
@@ -155,7 +202,7 @@ Cada registro ocupa 3601 bytes.
 
 ## Notas
 
-- **Extensión de VSCode**: `Comment Formula` para visualizar las formulas matematicas.
+- **Extensión de VSCode**: `Comment Formula` para visualizar las fórmulas matemáticas.
 - **Un solo `.cpp`:** `model.h` define todo dentro del header y usa `using namespace std`. Incluilo desde un único archivo fuente.
 - **Reproducibilidad:** hay un generador global con semilla fija (`42`), así que dos corridas con los mismos datos dan los mismos resultados.
 - **Git LFS:** los `.bin` se descargan por LFS. La cuenta gratuita de GitHub limita el ancho de banda de LFS a 1 GB por mes, y `mnist-converted.bin` pesa unos 240 MB. Si ves un error de cuota, regeneralo con el script de arriba.
