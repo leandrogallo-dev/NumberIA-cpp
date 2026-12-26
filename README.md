@@ -3,7 +3,7 @@
 Vision Transformer (ViT) para reconocer dígitos MNIST, escrito **desde cero en C++**: sin PyTorch, sin librerías de álgebra lineal. Forward, backward y optimizador (Adam) están implementados a mano en un único header.
 
 <p align="center">
-  <img src="assets/number_ia_trimmed.gif" alt="Ventana de dibujo de NumberIA reconociendo dígitos" width="600">
+  <img src="number_ia_trimmed.gif" alt="Ventana de dibujo de NumberIA reconociendo dígitos" width="600">
 </p>
 
 **Resultado:** 95,89 % de accuracy en 10.000 imágenes de validación tras 5 épocas, con 29.066 parámetros entrenables.
@@ -81,7 +81,7 @@ Tiempo total: 1.024 s (unos 17 minutos).
 <details>
 <summary>Ver la salida completa de la consola</summary>
 
-![Salida del entrenamiento durante 5 épocas](assets/train.png)
+![Salida del entrenamiento durante 5 épocas](train.png)
 
 </details>
 
